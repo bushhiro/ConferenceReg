@@ -1,0 +1,374 @@
+@page "/registrations"
+@inject RegistrationService RegistrationService
+@inject ConferenceService ConferenceService
+@inject ParticipantService ParticipantService
+@inject IJSRuntime JS
+
+<PageTitle>Регистрации</PageTitle>
+
+<h3>Регистрации на конференции</h3>
+
+@if (error != null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<div class="mb-3">
+    <button class="btn btn-primary" @onclick="StartCreate">Зарегистрировать участника</button>
+</div>
+
+@if (editModel != null)
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <h5>@(isNew ? "Новая регистрация" : "Редактирование регистрации")</h5>
+
+            @if (formError != null)
+            {
+                <div class="alert alert-warning">@formError</div>
+            }
+
+            <div class="mb-2">
+                <label class="form-label">Конференция</label>
+                <select class="form-select" @bind="editModel.ConferenceId" disabled="@(!isNew)">
+                    <option value="@Guid.Empty">— выберите конференцию —</option>
+                    @foreach (var conference in (isNew ? openConferences : conferences))
+                    {
+                        <option value="@conference.Id">@conference.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="mb-2">
+                <label class="form-label">Участник</label>
+                <select class="form-select" @bind="editModel.ParticipantId" disabled="@(!isNew)">
+                    <option value="@Guid.Empty">— выберите участника —</option>
+                    @foreach (var participant in participants)
+                    {
+                        <option value="@participant.Id">@participant.FullName</option>
+                    }
+                </select>
+            </div>
+            <div class="mb-2">
+                <label class="form-label">Роль</label>
+                <select class="form-select" @bind="editModel.Role">
+                    @foreach (var role in Enum.GetValues<RegistrationRole>())
+                    {
+                        <option value="@role">@Display.Role(role)</option>
+                    }
+                </select>
+            </div>
+
+            @if (editModel.Role == RegistrationRole.Speaker)
+            {
+                <div class="border rounded p-3 mb-3">
+                    <h6>Доклад</h6>
+                    <div class="mb-2">
+                        <label class="form-label">Название доклада</label>
+                        <input class="form-control" @bind="CurrentReport.Title" />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Аннотация</label>
+                        <textarea class="form-control" rows="3" @bind="CurrentReport.Annotation"></textarea>
+                    </div>
+
+                    <label class="form-label">Содокладчики</label>
+                    @if (CurrentReport.CoAuthors.Any())
+                    {
+                        <ul class="list-group mb-2">
+                            @foreach (var coAuthor in CurrentReport.CoAuthors.ToList())
+                            {
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    @coAuthor.FullName
+                                    <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => RemoveCoAuthor(coAuthor)">Убрать</button>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    <div class="input-group">
+                        <select class="form-select" @bind="selectedCoAuthorId">
+                            <option value="@Guid.Empty">— выберите участника —</option>
+                            @foreach (var participant in AvailableCoAuthors)
+                            {
+                                <option value="@participant.Id">@participant.FullName</option>
+                            }
+                        </select>
+                        <button type="button" class="btn btn-outline-primary" @onclick="AddCoAuthor">Добавить содокладчика</button>
+                    </div>
+                </div>
+            }
+
+            <button class="btn btn-success" @onclick="SaveAsync">Сохранить</button>
+            <button class="btn btn-secondary" @onclick="Cancel">Отмена</button>
+        </div>
+    </div>
+}
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <label class="form-label">Фильтр по конференции</label>
+        <select class="form-select" value="@filterConferenceId" @onchange="OnConferenceFilterChanged">
+            <option value="@Guid.Empty">Все конференции</option>
+            @foreach (var conference in conferences)
+            {
+                <option value="@conference.Id">@conference.Name</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Фильтр по участнику</label>
+        <select class="form-select" value="@filterParticipantId" @onchange="OnParticipantFilterChanged">
+            <option value="@Guid.Empty">Все участники</option>
+            @foreach (var participant in participants)
+            {
+                <option value="@participant.Id">@participant.FullName</option>
+            }
+        </select>
+    </div>
+</div>
+
+@if (registrations == null)
+{
+    <p><em>Загрузка...</em></p>
+}
+else if (!registrations.Any())
+{
+    <p>Регистрации не найдены.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Конференция</th>
+                <th>Участник</th>
+                <th>Роль</th>
+                <th>Доклад</th>
+                <th>Дата регистрации</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var registration in registrations)
+            {
+                <tr>
+                    <td>@registration.ConferenceName</td>
+                    <td>@registration.ParticipantName</td>
+                    <td>@Display.Role(registration.Role)</td>
+                    <td>@(registration.Report != null ? registration.Report.Title : "—")</td>
+                    <td>@registration.RegisteredAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                    <td class="text-end">
+                        @if (registration.Report != null)
+                        {
+                            <a class="btn btn-sm btn-outline-secondary" href="reports/@registration.Report.Id">Открыть доклад</a>
+                        }
+                        <button class="btn btn-sm btn-outline-primary" @onclick="() => StartEdit(registration)">Изменить</button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(registration)">Отменить</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<RegistrationModel>? registrations;
+    private List<ConferenceModel> conferences = new();
+    private List<ConferenceModel> openConferences = new();
+    private List<ParticipantModel> participants = new();
+
+    private Guid filterConferenceId = Guid.Empty;
+    private Guid filterParticipantId = Guid.Empty;
+    private Guid selectedCoAuthorId = Guid.Empty;
+
+    private RegistrationModel? editModel;
+    private bool isNew;
+    private string? error;
+    private string? formError;
+
+    // Доклад создаётся при первом обращении (когда выбрана роль «Докладчик»)
+    private ReportModel CurrentReport => editModel!.Report ??= new ReportModel();
+
+    private IEnumerable<ParticipantModel> AvailableCoAuthors =>
+        participants.Where(p => editModel != null
+            && p.Id != editModel.ParticipantId
+            && !CurrentReport.CoAuthors.Any(c => c.ParticipantId == p.Id));
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // Справочники загружаются одновременно
+            var conferencesTask = ConferenceService.GetAllAsync();
+            var openTask = ConferenceService.GetAllAsync(true);
+            var participantsTask = ParticipantService.GetAllAsync();
+            await Task.WhenAll(conferencesTask, openTask, participantsTask);
+
+            conferences = conferencesTask.Result;
+            openConferences = openTask.Result;
+            participants = participantsTask.Result;
+        }
+        catch (Exception ex)
+        {
+            error = $"Не удалось загрузить справочники: {ex.Message}";
+        }
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            Guid? conferenceId = filterConferenceId == Guid.Empty ? null : filterConferenceId;
+            Guid? participantId = (conferenceId == null && filterParticipantId != Guid.Empty)
+                ? filterParticipantId : null;
+
+            var all = await RegistrationService.GetAllAsync(conferenceId, participantId);
+
+            // Если выбраны оба фильтра, по участнику отбираем на стороне клиента
+            if (conferenceId != null && filterParticipantId != Guid.Empty)
+            {
+                all = all.Where(r => r.ParticipantId == filterParticipantId).ToList();
+            }
+            registrations = all;
+        }
+        catch (Exception ex)
+        {
+            error = $"Не удалось загрузить данные: {ex.Message}";
+            registrations = new List<RegistrationModel>();
+        }
+    }
+
+    private async Task OnConferenceFilterChanged(ChangeEventArgs e)
+    {
+        filterConferenceId = Guid.Parse(e.Value?.ToString() ?? Guid.Empty.ToString());
+        await LoadAsync();
+    }
+
+    private async Task OnParticipantFilterChanged(ChangeEventArgs e)
+    {
+        filterParticipantId = Guid.Parse(e.Value?.ToString() ?? Guid.Empty.ToString());
+        await LoadAsync();
+    }
+
+    private void StartCreate()
+    {
+        error = null;
+        formError = null;
+        isNew = true;
+        selectedCoAuthorId = Guid.Empty;
+        editModel = new RegistrationModel { Role = RegistrationRole.Listener };
+    }
+
+    private async Task StartEdit(RegistrationModel registration)
+    {
+        error = null;
+        formError = null;
+        selectedCoAuthorId = Guid.Empty;
+
+        // Полные данные (с докладом и содокладчиками) запрашиваются по идентификатору
+        var model = await RegistrationService.GetByIdAsync(registration.Id);
+        if (model == null)
+        {
+            error = "Регистрация не найдена";
+            await LoadAsync();
+            return;
+        }
+        isNew = false;
+        editModel = model;
+    }
+
+    private void Cancel()
+    {
+        editModel = null;
+    }
+
+    private void AddCoAuthor()
+    {
+        if (selectedCoAuthorId == Guid.Empty)
+        {
+            return;
+        }
+        var participant = participants.FirstOrDefault(p => p.Id == selectedCoAuthorId);
+        if (participant != null)
+        {
+            CurrentReport.CoAuthors.Add(new CoAuthorModel
+            {
+                ParticipantId = participant.Id,
+                FullName = participant.FullName
+            });
+        }
+        selectedCoAuthorId = Guid.Empty;
+    }
+
+    private void RemoveCoAuthor(CoAuthorModel coAuthor)
+    {
+        CurrentReport.CoAuthors.Remove(coAuthor);
+    }
+
+    private async Task SaveAsync()
+    {
+        formError = null;
+        if (editModel == null)
+        {
+            return;
+        }
+        if (editModel.ConferenceId == Guid.Empty)
+        {
+            formError = "Выберите конференцию";
+            return;
+        }
+        if (editModel.ParticipantId == Guid.Empty)
+        {
+            formError = "Выберите участника";
+            return;
+        }
+        if (editModel.Role == RegistrationRole.Speaker)
+        {
+            if (String.IsNullOrWhiteSpace(CurrentReport.Title))
+            {
+                formError = "Укажите название доклада";
+                return;
+            }
+        }
+        else
+        {
+            editModel.Report = null;
+        }
+
+        try
+        {
+            if (isNew)
+            {
+                await RegistrationService.CreateAsync(editModel);
+            }
+            else
+            {
+                await RegistrationService.UpdateAsync(editModel.Id, editModel);
+            }
+            editModel = null;
+            await LoadAsync();
+        }
+        catch (ApiException ex)
+        {
+            formError = ex.Message;
+        }
+    }
+
+    private async Task DeleteAsync(RegistrationModel registration)
+    {
+        var question = $"Отменить регистрацию участника «{registration.ParticipantName}» на конференцию «{registration.ConferenceName}»?";
+        if (!await JS.InvokeAsync<bool>("confirm", question))
+        {
+            return;
+        }
+        try
+        {
+            await RegistrationService.DeleteAsync(registration.Id);
+            await LoadAsync();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+    }
+}

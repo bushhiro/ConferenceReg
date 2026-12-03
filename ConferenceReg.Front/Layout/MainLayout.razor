@@ -1,0 +1,47 @@
+@inherits LayoutComponentBase
+
+<nav class="navbar navbar-expand-md navbar-dark bg-primary mb-4">
+    <div class="container">
+        <a class="navbar-brand" href="">Регистрация на конференцию</a>
+        <button class="navbar-toggler" type="button" aria-label="Меню" @onclick="ToggleMenu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="@(menuOpen ? "collapse navbar-collapse show" : "collapse navbar-collapse")" @onclick="CloseMenu">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="" Match="NavLinkMatch.All">Главная</NavLink>
+                </li>
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="conferences">Конференции</NavLink>
+                </li>
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="participants">Участники</NavLink>
+                </li>
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="registrations">Регистрации</NavLink>
+                </li>
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="reports">Доклады</NavLink>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<main class="container pb-5">
+    @Body
+</main>
+
+@code {
+    private bool menuOpen;
+
+    private void ToggleMenu()
+    {
+        menuOpen = !menuOpen;
+    }
+
+    private void CloseMenu()
+    {
+        menuOpen = false;
+    }
+}

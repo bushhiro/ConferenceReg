@@ -1,0 +1,100 @@
+@page "/reports"
+@inject ReportService ReportService
+@inject ParticipantService ParticipantService
+
+<PageTitle>Доклады</PageTitle>
+
+<h3>Доклады</h3>
+<p>Режим чтения: доклады можно просматривать, но нельзя изменять или удалять.</p>
+
+@if (error != null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<div class="mb-3">
+    <label class="form-label">Показать доклады, где участник указан содокладчиком</label>
+    <select class="form-select" value="@selectedParticipantId" @onchange="OnParticipantChanged">
+        <option value="@Guid.Empty">Все доклады</option>
+        @foreach (var participant in participants)
+        {
+            <option value="@participant.Id">@participant.FullName</option>
+        }
+    </select>
+</div>
+
+@if (reports == null)
+{
+    <p><em>Загрузка...</em></p>
+}
+else if (!reports.Any())
+{
+    <p>Доклады не найдены.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Название</th>
+                <th>Конференция</th>
+                <th>Докладчик</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var report in reports)
+            {
+                <tr>
+                    <td>@report.Title</td>
+                    <td>@report.ConferenceName</td>
+                    <td>@report.SpeakerName</td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary" href="reports/@report.Id">Открыть</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<ReportModel>? reports;
+    private List<ParticipantModel> participants = new();
+    private Guid selectedParticipantId = Guid.Empty;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            participants = await ParticipantService.GetAllAsync();
+        }
+        catch (Exception ex)
+        {
+            error = $"Не удалось загрузить участников: {ex.Message}";
+        }
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            reports = selectedParticipantId == Guid.Empty
+                ? await ReportService.GetAllAsync()
+                : await ReportService.GetByCoAuthorAsync(selectedParticipantId);
+        }
+        catch (Exception ex)
+        {
+            error = $"Не удалось загрузить доклады: {ex.Message}";
+            reports = new List<ReportModel>();
+        }
+    }
+
+    private async Task OnParticipantChanged(ChangeEventArgs e)
+    {
+        selectedParticipantId = Guid.Parse(e.Value?.ToString() ?? Guid.Empty.ToString());
+        await LoadAsync();
+    }
+}

@@ -1,0 +1,92 @@
+@page "/"
+@inject ConferenceService ConferenceService
+@inject ParticipantService ParticipantService
+@inject RegistrationService RegistrationService
+
+<PageTitle>Регистрация на конференцию</PageTitle>
+
+<h1>Модуль регистрации на конференцию</h1>
+<p>Выберите конференцию, зарегистрируйтесь как докладчик или слушатель и просматривайте доклады.</p>
+
+@if (error != null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+@if (loading)
+{
+    <p><em>Загрузка...</em></p>
+}
+else
+{
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card text-center"><div class="card-body">
+                <h2>@openConferences.Count</h2>
+                <p class="mb-0">Конференций с открытой регистрацией</p>
+            </div></div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center"><div class="card-body">
+                <h2>@participantsCount</h2>
+                <p class="mb-0">Участников</p>
+            </div></div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center"><div class="card-body">
+                <h2>@registrationsCount</h2>
+                <p class="mb-0">Регистраций</p>
+            </div></div>
+        </div>
+    </div>
+
+    <h4>Открыта регистрация</h4>
+    @if (!openConferences.Any())
+    {
+        <p>Сейчас нет конференций с открытой регистрацией.</p>
+    }
+    else
+    {
+        <ul class="list-group mb-3">
+            @foreach (var conference in openConferences)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>
+                        <strong>@conference.Name</strong><br />
+                        @conference.StartDate.ToString("dd.MM.yyyy") – @conference.EndDate.ToString("dd.MM.yyyy"), @conference.Place
+                    </span>
+                    <a class="btn btn-primary" href="registrations">Зарегистрироваться</a>
+                </li>
+            }
+        </ul>
+    }
+}
+
+@code {
+    private bool loading = true;
+    private string? error;
+    private List<ConferenceModel> openConferences = new();
+    private int participantsCount;
+    private int registrationsCount;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // Три запроса к API выполняются одновременно
+            var conferencesTask = ConferenceService.GetAllAsync(true);
+            var participantsTask = ParticipantService.GetAllAsync();
+            var registrationsTask = RegistrationService.GetAllAsync();
+            await Task.WhenAll(conferencesTask, participantsTask, registrationsTask);
+
+            openConferences = conferencesTask.Result;
+            participantsCount = participantsTask.Result.Count;
+            registrationsCount = registrationsTask.Result.Count;
+        }
+        catch (Exception ex)
+        {
+            error = $"Не удалось загрузить данные: {ex.Message}";
+        }
+        loading = false;
+    }
+}

@@ -1,0 +1,79 @@
+@page "/reports/{Id:guid}"
+@inject ReportService ReportService
+
+<PageTitle>Доклад</PageTitle>
+
+<h3>Доклад</h3>
+
+@if (error != null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+else if (report == null)
+{
+    <p><em>Загрузка...</em></p>
+}
+else
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <h4 class="card-title">@report.Title</h4>
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Конференция</dt>
+                <dd class="col-sm-9">@report.ConferenceName</dd>
+
+                <dt class="col-sm-3">Докладчик</dt>
+                <dd class="col-sm-9">@report.SpeakerName</dd>
+
+                <dt class="col-sm-3">Аннотация</dt>
+                <dd class="col-sm-9">@report.Annotation</dd>
+
+                <dt class="col-sm-3">Содокладчики</dt>
+                <dd class="col-sm-9">
+                    @if (report.CoAuthors.Any())
+                    {
+                        <ul class="mb-0">
+                            @foreach (var coAuthor in report.CoAuthors)
+                            {
+                                <li>@coAuthor.FullName</li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <span>Не указаны</span>
+                    }
+                </dd>
+            </dl>
+        </div>
+    </div>
+}
+
+<a class="btn btn-secondary" href="reports">К списку докладов</a>
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private ReportModel? report;
+    private string? error;
+
+    // Вызывается и при первой загрузке, и при смене адреса (другой Id)
+    protected override async Task OnParametersSetAsync()
+    {
+        report = null;
+        error = null;
+        try
+        {
+            report = await ReportService.GetByIdAsync(Id);
+            if (report == null)
+            {
+                error = "Доклад не найден";
+            }
+        }
+        catch (Exception ex)
+        {
+            error = $"Не удалось загрузить доклад: {ex.Message}";
+        }
+    }
+}

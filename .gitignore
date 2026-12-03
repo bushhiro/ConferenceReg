@@ -1,0 +1,13 @@
+# Сборка и временные файлы
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+guide.txt
+
+# Файлы базы данных SQLite (создаются при запуске API)
+*.db
+*.db-shm
+*.db-wal

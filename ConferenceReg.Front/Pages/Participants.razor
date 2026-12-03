@@ -1,0 +1,188 @@
+@page "/participants"
+@inject ParticipantService Service
+@inject IJSRuntime JS
+
+<PageTitle>Участники</PageTitle>
+
+<h3>Участники</h3>
+
+@if (error != null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<div class="mb-3">
+    <button class="btn btn-primary" @onclick="StartCreate">Добавить участника</button>
+</div>
+
+@if (editModel != null)
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <h5>@(editModel.Id == Guid.Empty ? "Новый участник" : "Редактирование участника")</h5>
+            <EditForm Model="editModel" OnValidSubmit="SaveAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+                <div class="mb-2">
+                    <label class="form-label">ФИО</label>
+                    <InputText class="form-control" @bind-Value="editModel.FullName" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">Место работы</label>
+                    <InputText class="form-control" @bind-Value="editModel.Workplace" />
+                </div>
+                <div class="row mb-2">
+                    <div class="col">
+                        <label class="form-label">Учёная степень</label>
+                        <InputText class="form-control" @bind-Value="editModel.AcademicDegree" />
+                    </div>
+                    <div class="col">
+                        <label class="form-label">Учёное звание</label>
+                        <InputText class="form-control" @bind-Value="editModel.AcademicTitle" />
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col">
+                        <label class="form-label">Электронная почта</label>
+                        <InputText class="form-control" @bind-Value="editModel.Email" />
+                    </div>
+                    <div class="col">
+                        <label class="form-label">Телефон</label>
+                        <InputText class="form-control" @bind-Value="editModel.Phone" />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-success">Сохранить</button>
+                <button type="button" class="btn btn-secondary" @onclick="Cancel">Отмена</button>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@if (participants == null)
+{
+    <p><em>Загрузка...</em></p>
+}
+else if (!participants.Any())
+{
+    <p>Участники не найдены.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ФИО</th>
+                <th>Место работы</th>
+                <th>Степень, звание</th>
+                <th>Контакты</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var participant in participants)
+            {
+                <tr>
+                    <td>@participant.FullName</td>
+                    <td>@participant.Workplace</td>
+                    <td>@participant.AcademicDegree @participant.AcademicTitle</td>
+                    <td>@participant.Email<br />@participant.Phone</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-primary" @onclick="() => StartEdit(participant)">Редактировать</button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(participant)">Удалить</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<ParticipantModel>? participants;
+    private ParticipantModel? editModel;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        error = null;
+        try
+        {
+            participants = await Service.GetAllAsync();
+        }
+        catch (Exception ex)
+        {
+            error = $"Не удалось загрузить данные: {ex.Message}";
+            participants = new List<ParticipantModel>();
+        }
+    }
+
+    private void StartCreate()
+    {
+        error = null;
+        editModel = new ParticipantModel();
+    }
+
+    private async Task StartEdit(ParticipantModel participant)
+    {
+        error = null;
+        var model = await Service.GetByIdAsync(participant.Id);
+        if (model == null)
+        {
+            error = "Участник не найден";
+            await LoadAsync();
+            return;
+        }
+        editModel = model;
+    }
+
+    private void Cancel()
+    {
+        editModel = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (editModel == null)
+        {
+            return;
+        }
+        try
+        {
+            if (editModel.Id == Guid.Empty)
+            {
+                await Service.CreateAsync(editModel);
+            }
+            else
+            {
+                await Service.UpdateAsync(editModel.Id, editModel);
+            }
+            editModel = null;
+            await LoadAsync();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private async Task DeleteAsync(ParticipantModel participant)
+    {
+        if (!await JS.InvokeAsync<bool>("confirm", $"Удалить участника «{participant.FullName}»?"))
+        {
+            return;
+        }
+        try
+        {
+            await Service.DeleteAsync(participant.Id);
+            await LoadAsync();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+    }
+}

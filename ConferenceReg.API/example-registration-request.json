@@ -1,0 +1,12 @@
+{
+  "conferenceId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "participantId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+  "role": "Speaker",
+  "report": {
+    "title": "Применение DDD при разработке веб-приложений",
+    "annotation": "Краткое описание доклада",
+    "coAuthors": [
+      { "participantId": "9b2d4e1a-5c3f-4a7b-8d6e-1f2a3b4c5d6e" }
+    ]
+  }
+}
