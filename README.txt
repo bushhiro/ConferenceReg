@@ -28,9 +28,7 @@ ConferenceReg.db, который создаётся автоматически �
 
 1. ЧТО НУЖНО УСТАНОВИТЬ
 -----------------------
-  - macOS (Intel или Apple Silicon);
   - .NET SDK 10.0;
-  - JetBrains Rider (актуальная версия);
   - браузер Chrome, Edge или Safari;
   - подключение к интернету при первой сборке (загрузка пакетов NuGet).
 
@@ -50,14 +48,6 @@ ConferenceReg.db, который создаётся автоматически �
   Должно быть выведено число, начинающееся с 10. (например, 10.0.100).
   Если установлено несколько версий SDK, проверьте полный список командой
   "dotnet --list-sdks": в нём должна быть версия 10.
-
-1.2. Установка Rider
-
-  Скачайте Rider с https://www.jetbrains.com/rider/ (или установите через
-  JetBrains Toolbox). Rider сам находит установленный .NET SDK. Проверить это
-  можно в Rider: Settings (Cmd+,) -> Build, Execution, Deployment ->
-  Toolset and Build -> поле ".NET CLI executable path" должно быть заполнено
-  (обычно /usr/local/share/dotnet/dotnet или /opt/homebrew/bin/dotnet).
 
 1.3. Сертификат разработчика для HTTPS (один раз)
 
@@ -86,64 +76,8 @@ ConferenceReg.db, который создаётся автоматически �
       source ~/.zshrc
 
 
-2. ОТКРЫТИЕ ПРОЕКТА В RIDER
----------------------------
-  1. Распакуйте архив. Получится папка ConferenceReg.
-  2. Запустите Rider -> Open (или File -> Open) -> выберите файл
-     ConferenceReg/ConferenceReg.sln.
-  3. Дождитесь, пока Rider восстановит пакеты NuGet (индикатор прогресса
-     внизу окна). При первом открытии это занимает 1-2 минуты.
-  4. Если Rider спросит, доверять ли проекту ("Trust Project") - выберите
-     Trust Solution.
-  5. Выполните сборку: Build -> Build Solution (Cmd+F9). Сообщение
-     "Build succeeded" означает, что проект готов к запуску.
-
-  Сборка из Терминала (из папки ConferenceReg):
-
-      dotnet build
-
-
-3. ЗАПУСК В RIDER
------------------
-  Приложение состоит из двух частей, которые должны работать одновременно:
-  API (сервер) и Front (интерфейс).
-
-3.1. Одна конфигурация запуска для обоих проектов (рекомендуется)
-
-  1. В правом верхнем углу Rider откройте список конфигураций запуска ->
-     Edit Configurations...
-  2. Нажмите "+" и выберите "Compound".
-  3. Назовите конфигурацию, например, "API + Front".
-  4. Нажмите "+" в списке Run configurations и добавьте две конфигурации:
-       - "ConferenceReg.API: https"
-       - "ConferenceReg.Front: https"
-     (Rider создаёт их автоматически на основе файлов launchSettings.json.
-      Если их нет в списке, нажмите "+" -> ".NET Launch Settings Profile"
-      и выберите профиль https для каждого проекта.)
-  5. Нажмите OK, выберите "API + Front" и нажмите Run (зелёный треугольник)
-     или Debug (жук).
-
-3.2. Запуск по очереди
-
-  Выберите конфигурацию "ConferenceReg.API: https", нажмите Run и дождитесь
-  запуска. Затем выберите "ConferenceReg.Front: https" и нажмите Run.
-
-3.3. Запуск из Терминала (два окна)
-
-  Окно 1 - API:
-
-      cd ConferenceReg/ConferenceReg.API
-      dotnet run --launch-profile https
-
-  Окно 2 - интерфейс:
-
-      cd ConferenceReg/ConferenceReg.Front
-      dotnet run --launch-profile https
-
-  Запускайте API именно из папки ConferenceReg.API: файл базы данных
-  создаётся в папке проекта.
-
-3.4. Адреса
+2. АДРЕСА
+----------------
 
   API со Swagger     https://localhost:7001/swagger
   Интерфейс          https://localhost:7002
@@ -154,13 +88,7 @@ ConferenceReg.db, который создаётся автоматически �
   Первый запуск Front занимает немного больше времени: браузер загружает
   среду выполнения .NET (WebAssembly).
 
-3.5. Остановка
-
-  В Rider нажмите Stop (красный квадрат) для обеих конфигураций. В Терминале -
-  Ctrl+C в каждом окне.
-
-
-4. ПРОВЕРКА РАБОТЫ
+3. ПРОВЕРКА РАБОТЫ
 ------------------
   1. Откройте https://localhost:7001/swagger - должны быть видны разделы
      Conferences, Participants, Registrations, Reports. Если страница
@@ -194,9 +122,9 @@ ConferenceReg.db, который создаётся автоматически �
      редактирование и удаление конференций и участников.
 
 
-5. БАЗА ДАННЫХ
+4. БАЗА ДАННЫХ
 --------------
-5.1. Где находится
+4.1. Где находится
 
   Файл ConferenceReg.db в папке ConferenceReg.API. Строка подключения лежит в
   ConferenceReg.API/appsettings.json:
@@ -208,20 +136,20 @@ ConferenceReg.db, который создаётся автоматически �
 
       "Data Source=/Users/имя/Documents/ConferenceReg.db"
 
-5.2. Как посмотреть содержимое
+4.2. Как посмотреть содержимое
 
   - Rider: окно Database (справа) -> "+" -> Data Source -> SQLite -> укажите
     файл ConferenceReg.db -> Test Connection -> OK;
   - либо бесплатная программа DB Browser for SQLite;
   - либо Терминал: sqlite3 ConferenceReg.db ".tables"
 
-5.3. Как сбросить данные
+4.3. Как сбросить данные
 
   Остановите API и удалите файлы ConferenceReg.db, ConferenceReg.db-shm и
   ConferenceReg.db-wal (если есть) из папки ConferenceReg.API. При следующем
   запуске будет создана новая пустая база данных.
 
-5.4. Особенности SQLite
+4.4. Особенности SQLite
 
   - Сравнение строк учитывает регистр: «Иван@mail.ru» и «иван@mail.ru» -
     разные адреса электронной почты.
@@ -231,7 +159,7 @@ ConferenceReg.db, который создаётся автоматически �
     индексы) работают в полном объёме.
 
 
-6. СТРУКТУРА ПРОЕКТА
+5. СТРУКТУРА ПРОЕКТА
 --------------------
   ConferenceReg/
   |-- ConferenceReg.sln
@@ -264,7 +192,7 @@ ConferenceReg.db, который создаётся автоматически �
         Properties/launchSettings.json   адреса: https://localhost:7002
 
 
-7. НАСТРОЙКА АДРЕСОВ
+6. НАСТРОЙКА АДРЕСОВ
 --------------------
   По умолчанию используются фиксированные порты:
 
@@ -284,7 +212,7 @@ ConferenceReg.db, который создаётся автоматически �
   Для размещения приложения в интернете этот список нужно ограничить.
 
 
-8. МИГРАЦИИ БАЗЫ ДАННЫХ (необязательно)
+7. МИГРАЦИИ БАЗЫ ДАННЫХ (опционально)
 ---------------------------------------
   По умолчанию база данных создаётся автоматически по модели данных. Если
   нужно вести историю изменений структуры базы (миграции EF Core), выполните
@@ -303,10 +231,8 @@ ConferenceReg.db, который создаётся автоматически �
         --project ConferenceReg.Infrastructure \
         --startup-project ConferenceReg.API
 
-  В Rider то же доступно через меню Tools -> Entity Framework Core.
 
-
-9. ПРАВИЛА И API
+8. ПРАВИЛА И API
 ----------------
 Конечные точки:
 
@@ -387,14 +313,3 @@ ConferenceReg.API/example-registration-request.json. Идентификатор�
   Rider не показывает конфигурации запуска
       Откройте Run -> Edit Configurations -> "+" -> ".NET Launch Settings
       Profile", выберите проект и профиль https.
-
-
-11. РАЗРАБОТКА В ДРУГИХ СРЕДАХ
-------------------------------
-  Решение открывается также в Visual Studio 2022 (Windows) и Visual Studio Code
-  (расширение C# Dev Kit). В Visual Studio запуск двух проектов задаётся так:
-  Свойства решения -> Несколько запускаемых проектов -> для API и Front
-  выбрать действие "Запуск".
-
-  Проект хранится в Git: файл .gitignore исключает из репозитория папки bin и
-  obj, служебные файлы IDE и файлы базы данных.
